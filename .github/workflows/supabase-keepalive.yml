@@ -1,0 +1,31 @@
+# Keeps the free-tier Supabase project (ikztpvxfgmhmrcwolwgx) from being paused.
+#
+# Supabase pauses Free-plan projects after a 7-day window of low DB activity.
+# A few real database requests per day are enough to prevent it. This workflow
+# makes one authenticated REST read per day, which runs a real SELECT under RLS
+# (returns [] for anon — that's fine, the query still counts as activity).
+#
+# NOTE: `schedule` only runs from the repository's DEFAULT branch (main).
+# This file must be on main for the cron to fire. `workflow_dispatch` lets you
+# run it by hand from the Actions tab on any branch it exists on.
+#
+# The key below is the PUBLIC anon/publishable key — it is already shipped in
+# the deployed client bundle and is safe in a public repo; RLS protects data.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: '17 6 * * *'   # daily at 06:17 UTC
+  workflow_dispatch:        # allow manual runs from the Actions tab
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST API
+        run: |
+          curl -fsS \
+            "https://ikztpvxfgmhmrcwolwgx.supabase.co/rest/v1/pim_projects?select=id&limit=1" \
+            -H "apikey: sb_publishable_CVGevK0bGCIdPYWvoBtzbA_dqlSEau8" \
+            -H "Authorization: Bearer sb_publishable_CVGevK0bGCIdPYWvoBtzbA_dqlSEau8" \
+            -o /dev/null -w "HTTP %{http_code}\n"
